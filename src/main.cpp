@@ -1,29 +1,4 @@
-/*
-   Segway Battery Diagnostics
-   by Martin Bogomolni <martinbogo@gmail.com>
-
-   This code is originally copyright 2019, and under the MIT License
-
-   Permission is hereby granted, free of charge, to any person obtaining a copy
-   of this software and associated documentation files (the "Software"), to deal
-   in the Software without restriction, including without limitation the rights
-   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-   copies of the Software, and to permit persons to whom the Software is
-   furnished to do so, subject to the following conditions:
-
-   The above copyright notice and this permission notice shall be included in all
-   copies or substantial portions of the Software.
-
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-   SOFTWARE.
-*/
-
-#define VERSION "1.129"
+#define VERSION "2.000"
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -77,8 +52,8 @@ typedef struct {
     unsigned char lsb: 8;
 } DEFPACKET;
 
-char serialnumber[13];
-char revision[3];
+static char serialnumber[13];
+static char revision[3];
 
 /*
    Currently known registers
@@ -96,25 +71,25 @@ char revision[3];
 
 */
 
-unsigned long DisplayRenderMillis = 0;
-unsigned long menuMillis = 0;
-unsigned long blinkMillis = 0;
-unsigned long ledFlashMillis = 0;
-const unsigned long ledFlashInterval = 5000;
-const unsigned long DisplayRenderInterval = 1000;
-const unsigned long DisplayBlinkInterval = 5000;
-const unsigned long menuInterval = 200;
+static unsigned long DisplayRenderMillis = 0;
+static unsigned long menuMillis = 0;
+static unsigned long blinkMillis = 0;
+static unsigned long ledFlashMillis = 0;
+constexpr unsigned long ledFlashInterval = 5000;
+constexpr unsigned long DisplayRenderInterval = 1000;
+constexpr unsigned long DisplayBlinkInterval = 5000;
+constexpr unsigned long menuInterval = 200;
 
-TEMP_SENSOR tempsensor[TSENSORS];
-CGROUP cgroup[CELLGROUPS];
+static TEMP_SENSOR tempsensor[TSENSORS];
+static CGROUP cgroup[CELLGROUPS];
 
-void autoBatteryDiagnostics();
+static void autoBatteryDiagnostics();
 
-void displayBootI2CStatus();
+static void displayBootI2CStatus();
 
-void recoverI2CBus();
+static void recoverI2CBus();
 
-void resetBatteryData();
+static void resetBatteryData();
 
 static int preResetSda = -1;
 static int preResetScl = -1;
@@ -239,7 +214,7 @@ void resetBatteryData() {
 #endif
 }
 
-int readPacket(int regval, PACKET &packet, bool verbose = true) {
+static int readPacket(int regval, PACKET &packet, bool verbose = true) {
     memset(&packet, 0, sizeof(packet));
     Wire.clearWireTimeoutFlag();
     Wire.beginTransmission(TYPE);
@@ -319,7 +294,7 @@ int readPacket(int regval, PACKET &packet, bool verbose = true) {
     return 0;
 }
 
-int pollSerialNumber(bool verbose) {
+static int pollSerialNumber(bool verbose) {
     PACKET packet[37]; // We need to read 37 packets from register 198/0xC6
     PACKET temppacket; // To put the packet in the right place, in the right order
     char serial[16];
@@ -376,7 +351,7 @@ int readSerialNumber() {
     return pollSerialNumber(true);
 }
 
-void pollTemps(bool verbose) {
+static void pollTemps(bool verbose) {
     PACKET temppacket;
     int result;
     for (int i = 0; i < TSENSORS; i++) {
@@ -452,7 +427,7 @@ void readTemps(void) {
     pollTemps(true);
 }
 
-void pollVoltages(bool verbose) {
+static void pollVoltages(bool verbose) {
     PACKET temppacket;
     int number;
     float packvoltage = 0;
@@ -522,7 +497,7 @@ void readVoltages(void) {
     pollVoltages(true);
 }
 
-float pollStateOfCharge(bool verbose) {
+static float pollStateOfCharge(bool verbose) {
     PACKET temppacket;
     int result;
     int number;
@@ -566,7 +541,7 @@ float readStateOfCharge() {
     return pollStateOfCharge(true);
 }
 
-float pollCurrent(bool verbose, bool *valid = nullptr) {
+static float pollCurrent(bool verbose, bool *valid = nullptr) {
     PACKET temppacket;
     if (valid) {
         *valid = false;
